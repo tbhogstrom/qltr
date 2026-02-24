@@ -1,0 +1,334 @@
+---
+// src/layouts/Base.astro
+export interface Props {
+  title: string;
+  description?: string;
+  concept?: number; // 1-5, for active nav highlighting
+}
+
+const { title, description = "Interactive mathematics of traditional American quilt patterns", concept } = Astro.props;
+
+const navItems = [
+  { href: '/', label: 'Home' },
+  { href: '/burnside', label: '① Nine-Patch', num: 1 },
+  { href: '/wallpaper', label: '② Wallpaper', num: 2 },
+  { href: '/logcabin', label: '③ Log Cabin', num: 3 },
+  { href: '/paperpiecing', label: '④ Paper Piecing', num: 4 },
+  { href: '/doublewing', label: '⑤ Wedding Ring', num: 5 },
+];
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <title>{title} — Quilt Math</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css" />
+  <style>
+    /* Design system */
+    :root {
+      --bg:        #0F0E0B;
+      --surface:   #1A1814;
+      --surface-2: #231F18;
+      --border:    #2E2A22;
+      --text:      #F2ECD8;
+      --muted:     #8B7355;
+      --accent-1:  #C8982A;
+      --accent-2:  #8B1A1A;
+      --accent-3:  #2C5F2E;
+      --accent-4:  #2C3E7A;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --radius: 6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navigation */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      height: 56px;
+    }
+
+    .nav-logo {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      color: var(--accent-1);
+      text-decoration: none;
+      font-weight: bold;
+      margin-right: 2rem;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0;
+      list-style: none;
+      overflow-x: auto;
+    }
+
+    .nav-links a {
+      display: block;
+      padding: 0.4rem 0.9rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      border-radius: var(--radius);
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover { color: var(--text); background: var(--surface-2); }
+    .nav-links a.active { color: var(--accent-1); background: var(--surface-2); }
+
+    /* Main content */
+    main {
+      flex: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+      width: 100%;
+    }
+
+    /* Page header */
+    .page-header {
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .concept-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-1);
+      margin-bottom: 0.5rem;
+    }
+
+    .page-header h1 {
+      font-family: var(--font-serif);
+      font-size: 2.2rem;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .page-header p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 600px;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    footer a { color: var(--accent-1); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* Utility classes */
+    .math-note {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-1);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+    }
+
+    .math-note summary {
+      cursor: pointer;
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      color: var(--accent-1);
+      list-style: none;
+    }
+
+    .math-note summary::before { content: "▶ "; font-size: 0.7em; }
+    .math-note[open] summary::before { content: "▼ "; }
+    .math-note p, .math-note ul { margin-top: 0.75rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      main { padding: 2rem 1rem; }
+    }
+
+    /* Shared interactive panel styles */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    .panel h2 {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .panel h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Form elements */
+    textarea, input[type="text"], input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      width: 100%;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus, input:focus { border-color: var(--accent-1); }
+
+    button {
+      background: var(--accent-1);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--bg);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.5rem 1.2rem;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.85; }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* SVG quilt container */
+    .quilt-container {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      min-height: 300px;
+    }
+
+    .quilt-container svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Decoded output */
+    .decoded-output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 0.75rem 1rem;
+      color: var(--accent-1);
+      min-height: 2.5rem;
+      word-break: break-all;
+    }
+
+    /* Reference links */
+    .ref-list {
+      list-style: none;
+      margin-top: 0.5rem;
+    }
+
+    .ref-list li {
+      padding: 0.3rem 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ref-list a { color: var(--accent-1); text-decoration: none; }
+    .ref-list a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a href="/" class="nav-logo">⬡ Quilt Math</a>
+      <ul class="nav-links">
+        {navItems.slice(1).map(item => (
+          <li>
+            <a 
+              href={item.href} 
+              class={concept === item.num ? 'active' : ''}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer>
+    <p>
+      Quilt Math — interactive explorations at the intersection of traditional American quilting and mathematics.<br />
+      References: <a href="https://archive.bridgesmathart.org/" target="_blank">Bridges Archive</a> ·
+      <a href="https://mackenzieleake.com/projects/paperpiecing/" target="_blank">Leake et al. 2021</a> ·
+      <a href="https://appliedcombinatorics.org/book/ch_polya.html" target="_blank">Keller & Trotter</a>
+    </p>
+  </footer>
+</body>
+</html>

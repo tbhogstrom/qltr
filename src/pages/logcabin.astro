@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Log Cabin Permutation Encoding" concept={3}>
+  <div class="panel">
+    <h2>Log Cabin Permutation Encoding</h2>
+    <p class="muted">S₄ Symmetry in Traditional Quilt Blocks</p>
+
+    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
+      <h3 style="color: var(--accent-3);">Coming Soon</h3>
+      <p>This interactive demonstration will encode messages using the 24 distinct orientations of the Log Cabin quilt block, corresponding to the symmetric group S₄.</p>
+      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    </div>
+
+    <details class="math-note" style="margin-top: 2rem;">
+      <summary>About This Concept</summary>
+      <p>The Log Cabin block has four colored quadrants around a central square. Its rotational and reflective symmetries form the symmetric group S₄ (order 24).</p>
+      <p>Key mathematical ideas:</p>
+      <ul>
+        <li><strong>Permutation Groups:</strong> S₄ represents all 24 permutations of 4 objects</li>
+        <li><strong>Lehmer Codes:</strong> Bijection between permutations and base-factoradic numbers</li>
+        <li><strong>Base-24 Encoding:</strong> Each block represents a single base-24 digit</li>
+      </ul>
+      <p>This allows highly efficient encoding: log₂(24) ≈ 4.58 bits per block.</p>
+    </details>
+  </div>
+</Base>

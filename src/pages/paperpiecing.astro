@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Hypergraph Paper Piecing" concept={4}>
+  <div class="panel">
+    <h2>Hypergraph Paper Piecing Encoding</h2>
+    <p class="muted">Sewing Order as Acyclic Hypergraph Traversal</p>
+
+    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
+      <h3 style="color: var(--accent-4);">Coming Soon</h3>
+      <p>This interactive demonstration will encode messages into foundation paper piecing patterns, where the sewing order represents an acyclic hypergraph traversal.</p>
+      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    </div>
+
+    <details class="math-note" style="margin-top: 2rem;">
+      <summary>About This Concept</summary>
+      <p>Foundation Paper Piecing (FPP) requires sewing fabric pieces in a specific order determined by the pattern's geometry.</p>
+      <p>Key mathematical structures:</p>
+      <ul>
+        <li><strong>Planar Subdivision:</strong> A random geometric partition of a square</li>
+        <li><strong>Dual Hypergraph:</strong> Vertices = fabric pieces, hyperedges = sewing seams</li>
+        <li><strong>Acyclic Traversal:</strong> Valid sewing orders via leaf-plucking algorithm</li>
+        <li><strong>Bit Assignment:</strong> Each sewing decision encodes 1 bit (which piece first?)</li>
+      </ul>
+      <p>The number of valid sewing orders grows exponentially with pattern complexity, providing ample encoding space.</p>
+    </details>
+  </div>
+</Base>

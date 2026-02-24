@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Wallpaper Group Encoding" concept={2}>
+  <div class="panel">
+    <h2>Wallpaper Group Encoding</h2>
+    <p class="muted">Symmetry-Preserving Quilt Steganography</p>
+
+    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
+      <h3 style="color: var(--accent-2);">Coming Soon</h3>
+      <p>This interactive demonstration will encode messages into wallpaper-symmetric quilt patterns using the four groups: P4M, P4, PMM, and PM.</p>
+      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    </div>
+
+    <details class="math-note" style="margin-top: 2rem;">
+      <summary>About This Concept</summary>
+      <p>Wallpaper groups describe the 17 ways a pattern can tile the plane with translational symmetry. This concept focuses on four specific groups commonly found in traditional quilts:</p>
+      <ul>
+        <li><strong>P4M:</strong> 4-fold rotation + mirrors (maximum symmetry)</li>
+        <li><strong>P4:</strong> 4-fold rotation, no mirrors</li>
+        <li><strong>PMM:</strong> Perpendicular mirrors, no rotation</li>
+        <li><strong>PM:</strong> Single mirror symmetry</li>
+      </ul>
+      <p>By detecting the wallpaper group of a quilt block, we can encode 2 bits per cell while maintaining visual coherence.</p>
+    </details>
+  </div>
+</Base>

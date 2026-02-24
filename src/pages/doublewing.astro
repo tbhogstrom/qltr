@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Double Wedding Ring Knot Encoding" concept={5}>
+  <div class="panel">
+    <h2>Double Wedding Ring Knot Encoding</h2>
+    <p class="muted">Knot Invariants in Interlaced Quilt Patterns</p>
+
+    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
+      <h3 style="color: var(--accent-5);">Coming Soon</h3>
+      <p>This interactive demonstration will encode messages into Double Wedding Ring quilts using knot theory invariants: writhe, linking number, and Kauffman bracket polynomial.</p>
+      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    </div>
+
+    <details class="math-note" style="margin-top: 2rem;">
+      <summary>About This Concept</summary>
+      <p>The Double Wedding Ring pattern creates interlocking circles that can be interpreted as knot diagrams in the plane.</p>
+      <p>Key topological concepts:</p>
+      <ul>
+        <li><strong>Writhe:</strong> Signed sum of crossing orientations (±1 per crossing)</li>
+        <li><strong>Linking Number:</strong> Measures how two closed curves wind around each other</li>
+        <li><strong>Kauffman Bracket:</strong> A polynomial knot invariant computed via skein relations</li>
+        <li><strong>Crossing Assignment:</strong> Each intersection encodes 1 bit (over vs. under)</li>
+      </ul>
+      <p>By controlling which ring segments pass over/under at each intersection, we encode messages while preserving the visual structure of the traditional pattern.</p>
+    </details>
+  </div>
+</Base>

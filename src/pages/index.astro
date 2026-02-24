@@ -1,0 +1,149 @@
+---
+// src/pages/index.astro
+import Base from '../layouts/Base.astro';
+
+const concepts = [
+  {
+    num: 1,
+    href: '/burnside',
+    title: 'Nine-Patch Block Encoding',
+    pattern: 'Nine-Patch (3×3)',
+    math: 'Burnside\'s Lemma · D₄ Group Action',
+    description: 'Use the 102 distinct two-color Nine-Patch blocks — counted via Burnside\'s lemma applied to the dihedral group D₄ — as an information-dense encoding alphabet. Each block carries ~6.7 bits vs. 1 bit for a single pixel.',
+    accent: '#C8982A',
+    emoji: '⊞',
+  },
+  {
+    num: 2,
+    href: '/wallpaper',
+    title: 'Wallpaper Group Cipher',
+    pattern: 'Generic Grid',
+    math: '17 Wallpaper Groups · Symmetry Switching',
+    description: 'Encode data by locally switching between wallpaper symmetry groups (P4M → P4 → PMM → PM). The quilt reads as a coherent whole; only a symmetry detector reveals the hidden message.',
+    accent: '#8B1A1A',
+    emoji: '◈',
+  },
+  {
+    num: 3,
+    href: '/logcabin',
+    title: 'Log Cabin Permutation Cipher',
+    pattern: 'Log Cabin',
+    math: 'S₄ Permutations · Base-24 Encoding · Factoradic',
+    description: 'Encode messages in the color permutation of Log Cabin rings. With 4 fabric colors, 4! = 24 permutations ≈ 4.58 bits per block. The encoded quilt looks like a traditional Barn Raising or Straight Furrows setting.',
+    accent: '#2C5F2E',
+    emoji: '◫',
+  },
+  {
+    num: 4,
+    href: '/paperpiecing',
+    title: 'Hypergraph Paper Piecing Cipher',
+    pattern: 'Stained Glass (FPP)',
+    math: 'Hypergraph Acyclicity · Leaf-Plucking · Error Correction',
+    description: 'Leake et al. (2021): a pattern is paper-pieceable iff its dual hypergraph is acyclic. Encode messages in the leaf-plucking (sewing) order; forced steps provide error-correction synchronization.',
+    accent: '#7B3FA0',
+    emoji: '⬡',
+  },
+  {
+    num: 5,
+    href: '/doublewing',
+    title: 'Wedding Ring Link Cipher',
+    pattern: 'Double Wedding Ring',
+    math: 'Link Diagrams · Writhe · Knot Theory',
+    description: 'The Double Wedding Ring pattern\'s overlapping arcs are a mathematical link. Each crossing is a binary choice (over/under), encoded by which fabric layer sits on top. Addresses a formally-identified research gap in the literature.',
+    accent: '#1B3A7A',
+    emoji: '◎',
+  },
+];
+---
+
+<Base title="Quilt Math">
+  <div style="text-align: center; margin-bottom: 4rem;">
+    <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.6;">⬡ ◈ ◫ ⬡ ◎</div>
+    <h1 style="font-family: Georgia, serif; font-size: 3rem; line-height: 1.1; margin-bottom: 1rem;">
+      Quilting is Applied Mathematics
+    </h1>
+    <p style="color: var(--muted); font-size: 1.1rem; max-width: 560px; margin: 0 auto 1.5rem;">
+      Traditional American quilt patterns encode wallpaper symmetry groups, 
+      combinatorial enumeration, fold algorithms, and knot theory — 
+      usually without the quilter knowing it.
+    </p>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      Five interactive proof-of-concept explorations. 
+      Built to be implemented as standalone demos or a hosted suite.
+    </p>
+  </div>
+
+  <div style="display: grid; gap: 1.5rem;">
+    {concepts.map(c => (
+      <a href={c.href} style="text-decoration: none;">
+        <div style={`
+          background: var(--surface); 
+          border: 1px solid var(--border); 
+          border-left: 4px solid ${c.accent};
+          border-radius: var(--radius);
+          padding: 1.75rem;
+          display: grid;
+          grid-template-columns: auto 1fr;
+          gap: 1.5rem;
+          transition: border-color 0.15s, background 0.15s;
+        `}
+        onmouseover="this.style.background='var(--surface-2)'"
+        onmouseout="this.style.background='var(--surface)'"
+        >
+          <div style={`
+            font-size: 2.5rem; 
+            color: ${c.accent}; 
+            opacity: 0.8;
+            display: flex;
+            align-items: flex-start;
+            padding-top: 0.2rem;
+          `}>{c.emoji}</div>
+          <div>
+            <div style="display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.4rem;">
+              <span style={`font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: ${c.accent};`}>
+                Concept {c.num} · {c.pattern}
+              </span>
+            </div>
+            <h2 style="font-family: Georgia, serif; font-size: 1.3rem; color: var(--text); margin-bottom: 0.4rem;">
+              {c.title}
+            </h2>
+            <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.75rem; font-family: 'JetBrains Mono', monospace;">
+              {c.math}
+            </p>
+            <p style="font-size: 0.9rem; color: var(--muted); line-height: 1.55;">
+              {c.description}
+            </p>
+          </div>
+        </div>
+      </a>
+    ))}
+  </div>
+
+  <div style="margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border);">
+    <h2 style="font-family: Georgia, serif; font-size: 1.1rem; margin-bottom: 1rem; color: var(--muted);">
+      Academic Foundation
+    </h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; font-size: 0.82rem; color: var(--muted);">
+      <div>
+        <strong style="color: var(--text);">Freely Available</strong><br />
+        Leake et al. (2021) — FPP hypergraphs<br />
+        Hebb (2003) — Quilting & symmetry groups<br />
+        Bridges Archive — 20+ quilt math papers<br />
+        Keller & Trotter — Applied Combinatorics
+      </div>
+      <div>
+        <strong style="color: var(--text);">Key Books</strong><br />
+        McDowell (1994) — 17 wallpaper groups<br />
+        belcastro & Yackel (2018) — Figuring Fibers<br />
+        Hull (2020) — Origametry<br />
+        Beyer (1999) — Designing Tessellations
+      </div>
+      <div>
+        <strong style="color: var(--text);">Research Gaps Addressed</strong><br />
+        Concept 5: First knot-theoretic analysis of Double Wedding Ring<br />
+        Concept 1: First explicit Burnside/Pólya quilt paper<br />
+        Concept 4: First implementation of Leake et al.'s FPP theorem
+      </div>
+    </div>
+  </div>
+</Base>

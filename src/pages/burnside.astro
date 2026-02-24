@@ -1,0 +1,403 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Burnside's Lemma & D₄ Encoding" concept={1}>
+  <div class="panel">
+    <h2>Nine-Patch Block Encoding</h2>
+    <p class="muted">Burnside's Lemma × Dihedral Group D₄ × Base-102 Steganography</p>
+
+    <!-- Encode Panel -->
+    <div style="margin-top: 2rem;">
+      <label for="message-input" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+        Message to Encode
+      </label>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Enter text to encode..."
+          value="Hello"
+          style="flex: 1; min-width: 200px; padding: 0.5rem 0.75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: inherit;"
+        />
+        <button
+          id="encode-btn"
+          style="padding: 0.5rem 1.5rem; background: var(--accent-1); color: var(--bg); border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+        >
+          Encode to Quilt
+        </button>
+      </div>
+      <div id="encode-info" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted);"></div>
+    </div>
+
+    <!-- Quilt Display -->
+    <div id="quilt-container" class="quilt-container" style="margin-top: 2rem;">
+      <svg id="quilt-svg" viewBox="0 0 480 480" width="100%" style="max-width: 600px; margin: 0 auto; display: block; background: var(--surface-2); border-radius: 8px;">
+        <text x="240" y="240" text-anchor="middle" fill="var(--muted)" font-size="16">
+          Enter a message above to generate a quilt
+        </text>
+      </svg>
+    </div>
+
+    <!-- Decode Panel -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">Decoded Message</h3>
+      <div id="decoded-output" style="padding: 1rem; background: var(--bg); border-radius: 4px; font-family: monospace; min-height: 2rem; color: var(--text);">
+        (Click "Encode to Quilt" to generate a message)
+      </div>
+      <button
+        id="decode-btn"
+        style="margin-top: 1rem; padding: 0.5rem 1.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+      >
+        Decode Quilt
+      </button>
+    </div>
+
+    <!-- D₄ Explorer -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">D₄ Group Explorer</h3>
+      <p class="muted" style="margin-bottom: 1rem;">
+        Select a block to see all 8 transformations under the dihedral group D₄
+      </p>
+      <div style="margin-bottom: 1.5rem;">
+        <label for="block-selector" style="display: block; margin-bottom: 0.5rem;">
+          Canonical Block Index (0-101):
+        </label>
+        <input
+          type="range"
+          id="block-selector"
+          min="0"
+          max="101"
+          value="50"
+          style="width: 100%; max-width: 400px;"
+        />
+        <span id="block-index-display" style="margin-left: 1rem; font-weight: 500; color: var(--accent-1);">50</span>
+      </div>
+      <div id="d4-transforms" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 1rem; margin-top: 1rem;">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- Math Note -->
+    <details class="math-note" style="margin-top: 2rem;">
+      <summary>The Mathematics Behind This</summary>
+
+      <h4>Burnside's Lemma</h4>
+      <p>
+        The number of distinct 3×3 binary patterns under D₄ symmetry is given by Burnside's lemma
+        (also called the Cauchy-Frobenius lemma):
+      </p>
+      <div id="burnside-formula" style="text-align: center; margin: 1.5rem 0; font-size: 1.1rem;"></div>
+      <p>
+        Where we count fixed points for each of the 8 group elements:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li><strong>Identity:</strong> All 512 patterns are fixed → 512</li>
+        <li><strong>90° rotation:</strong> Center + all 4 cells same → 2³ = 8</li>
+        <li><strong>180° rotation:</strong> Center + 4 opposite pairs → 2⁵ = 32</li>
+        <li><strong>270° rotation:</strong> Same as 90° → 8</li>
+        <li><strong>Horizontal flip:</strong> Center + middle col + 3 pairs → 2⁶ = 64</li>
+        <li><strong>Vertical flip:</strong> Center + middle row + 3 pairs → 2⁶ = 64</li>
+        <li><strong>Main diagonal flip:</strong> Center + diagonal + 3 pairs → 2⁶ = 64</li>
+        <li><strong>Anti-diagonal flip:</strong> Center + anti-diag + 3 pairs → 2⁶ = 64</li>
+      </ul>
+      <p>
+        Total: (512 + 8 + 32 + 8 + 64 + 64 + 64 + 64) / 8 = <strong>102 distinct blocks</strong>.
+      </p>
+
+      <h4>Base-102 Encoding</h4>
+      <p>
+        With 102 unique blocks, we can use base-102 positional encoding:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Convert UTF-8 text to bytes (base-256)</li>
+        <li>Reinterpret as a large base-256 number</li>
+        <li>Convert to base-102 representation</li>
+        <li>Each base-102 digit → one canonical block</li>
+      </ul>
+      <p>
+        Information density: log₂(102) ≈ <strong>6.67 bits per block</strong>.
+      </p>
+
+      <h4>References</h4>
+      <ul style="margin-left: 1.5rem;">
+        <li>Burnside, W. (1897). <em>Theory of Groups of Finite Order</em>.</li>
+        <li>Kerber, A. (1999). <em>Applied Finite Group Actions</em>. Springer.</li>
+        <li>Cameron, P. J. (1999). <em>Permutation Groups</em>. Cambridge University Press.</li>
+      </ul>
+    </details>
+  </div>
+</Base>
+
+<script>
+  import { buildCodebook, encodeMessage, decodeMessage, getBlock } from '../lib/codebook';
+  import { type Block, blockToString, getAllTransforms, TRANSFORM_NAMES } from '../lib/d4';
+
+  // Build the codebook (102 distinct blocks)
+  const codebook = buildCodebook();
+  console.log(`Codebook built: ${codebook.canonical.length} distinct blocks`);
+
+  // Current encoded data
+  let currentBlockIndices: number[] = [];
+
+  // DOM elements
+  const messageInput = document.getElementById('message-input') as HTMLInputElement;
+  const encodeBtn = document.getElementById('encode-btn') as HTMLButtonElement;
+  const encodeInfo = document.getElementById('encode-info') as HTMLDivElement;
+  const quiltSvg = document.getElementById('quilt-svg') as SVGSVGElement;
+  const decodedOutput = document.getElementById('decoded-output') as HTMLDivElement;
+  const decodeBtn = document.getElementById('decode-btn') as HTMLButtonElement;
+  const blockSelector = document.getElementById('block-selector') as HTMLInputElement;
+  const blockIndexDisplay = document.getElementById('block-index-display') as HTMLSpanElement;
+  const d4Transforms = document.getElementById('d4-transforms') as HTMLDivElement;
+
+  /**
+   * Render a single 3×3 block as SVG
+   */
+  function renderBlock(block: Block, size: number = 60): SVGSVGElement {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 3 3');
+    svg.setAttribute('width', size.toString());
+    svg.setAttribute('height', size.toString());
+
+    const cellSize = 1;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const idx = row * 3 + col;
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', col.toString());
+        rect.setAttribute('y', row.toString());
+        rect.setAttribute('width', cellSize.toString());
+        rect.setAttribute('height', cellSize.toString());
+        rect.setAttribute('fill', block[idx] ? '#2C3E7A' : '#F5F0E8'); // indigo : cream
+        rect.setAttribute('stroke', '#8B7355'); // sashing
+        rect.setAttribute('stroke-width', '0.05');
+        svg.appendChild(rect);
+      }
+    }
+
+    return svg;
+  }
+
+  /**
+   * Render the full quilt from block indices
+   */
+  function renderQuilt(blockIndices: number[]) {
+    // Clear existing SVG
+    quiltSvg.innerHTML = '';
+
+    if (blockIndices.length === 0) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', '240');
+      text.setAttribute('y', '240');
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('fill', 'var(--muted)');
+      text.setAttribute('font-size', '16');
+      text.textContent = 'No blocks to display';
+      quiltSvg.appendChild(text);
+      return;
+    }
+
+    // Calculate grid dimensions (aim for roughly square)
+    const numBlocks = blockIndices.length;
+    const cols = Math.ceil(Math.sqrt(numBlocks));
+    const rows = Math.ceil(numBlocks / cols);
+
+    const blockSize = 60; // pixels per block
+    const sashingSize = 4;
+    const totalSize = cols * blockSize + (cols - 1) * sashingSize;
+
+    quiltSvg.setAttribute('viewBox', `0 0 ${totalSize} ${totalSize}`);
+
+    // Render each block
+    blockIndices.forEach((blockIdx, i) => {
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      const x = col * (blockSize + sashingSize);
+      const y = row * (blockSize + sashingSize);
+
+      const block = getBlock(blockIdx, codebook);
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      group.setAttribute('transform', `translate(${x}, ${y})`);
+      group.setAttribute('data-block-index', blockIdx.toString());
+      group.style.cursor = 'pointer';
+
+      // Render 3×3 grid
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const cellIdx = r * 3 + c;
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', (c * 20).toString());
+          rect.setAttribute('y', (r * 20).toString());
+          rect.setAttribute('width', '20');
+          rect.setAttribute('height', '20');
+          rect.setAttribute('fill', block[cellIdx] ? '#2C3E7A' : '#F5F0E8');
+          rect.setAttribute('stroke', '#8B7355');
+          rect.setAttribute('stroke-width', '1');
+          group.appendChild(rect);
+        }
+      }
+
+      // Hover effect
+      group.addEventListener('mouseenter', () => {
+        group.style.filter = 'brightness(1.2)';
+        group.style.transition = 'filter 0.2s';
+      });
+      group.addEventListener('mouseleave', () => {
+        group.style.filter = 'none';
+      });
+
+      // Add title for tooltip
+      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      title.textContent = `Block ${blockIdx}\n${blockToString(block)}`;
+      group.appendChild(title);
+
+      quiltSvg.appendChild(group);
+    });
+  }
+
+  /**
+   * Encode button handler
+   */
+  encodeBtn.addEventListener('click', () => {
+    const text = messageInput.value;
+    if (!text) {
+      encodeInfo.textContent = 'Please enter a message';
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      return;
+    }
+
+    try {
+      currentBlockIndices = encodeMessage(text, codebook);
+      renderQuilt(currentBlockIndices);
+
+      encodeInfo.textContent = `Encoded "${text}" into ${currentBlockIndices.length} blocks (${currentBlockIndices.length * 60 / 8} bytes ≈ ${(currentBlockIndices.length * 6.67).toFixed(1)} bits)`;
+      encodeInfo.style.color = 'var(--muted)';
+
+      // Auto-decode to verify
+      const decoded = decodeMessage(currentBlockIndices, codebook);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = decoded === text ? 'var(--accent-1)' : 'var(--error, #ff6b6b)';
+    } catch (error) {
+      encodeInfo.textContent = `Error: ${error}`;
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Decode button handler
+   */
+  decodeBtn.addEventListener('click', () => {
+    if (currentBlockIndices.length === 0) {
+      decodedOutput.textContent = 'No quilt to decode (encode a message first)';
+      decodedOutput.style.color = 'var(--muted)';
+      return;
+    }
+
+    try {
+      const decoded = decodeMessage(currentBlockIndices, codebook);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-1)';
+    } catch (error) {
+      decodedOutput.textContent = `Error: ${error}`;
+      decodedOutput.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * D₄ Explorer - update when slider changes
+   */
+  function updateD4Explorer() {
+    const blockIdx = parseInt(blockSelector.value);
+    blockIndexDisplay.textContent = blockIdx.toString();
+
+    const block = getBlock(blockIdx, codebook);
+    const transforms = getAllTransforms(block);
+
+    // Clear previous
+    d4Transforms.innerHTML = '';
+
+    // Render all 8 transformations
+    transforms.forEach((transformed, i) => {
+      const container = document.createElement('div');
+      container.style.textAlign = 'center';
+
+      const label = document.createElement('div');
+      label.textContent = TRANSFORM_NAMES[i];
+      label.style.fontSize = '0.85rem';
+      label.style.marginBottom = '0.5rem';
+      label.style.color = 'var(--muted)';
+
+      const svg = renderBlock(transformed, 80);
+      svg.style.display = 'block';
+      svg.style.margin = '0 auto';
+      svg.style.border = '1px solid var(--border)';
+      svg.style.borderRadius = '4px';
+
+      container.appendChild(label);
+      container.appendChild(svg);
+      d4Transforms.appendChild(container);
+    });
+  }
+
+  blockSelector.addEventListener('input', updateD4Explorer);
+  updateD4Explorer(); // Initial render
+
+  // Render KaTeX formula for Burnside's lemma
+  if (typeof katex !== 'undefined') {
+    const formulaDiv = document.getElementById('burnside-formula');
+    if (formulaDiv) {
+      katex.render(
+        String.raw`\frac{1}{8}(512 + 8 + 32 + 8 + 64 + 64 + 64 + 64) = 102`,
+        formulaDiv,
+        { displayMode: true }
+      );
+    }
+  }
+
+  // Auto-encode "Hello" on page load
+  window.addEventListener('load', () => {
+    encodeBtn.click();
+  });
+</script>
+
+<style>
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent-1);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--accent-1);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  button:hover {
+    filter: brightness(1.1);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+</style>
+</Base>
