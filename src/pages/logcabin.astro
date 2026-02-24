@@ -7,22 +7,381 @@ import Base from '../layouts/Base.astro';
     <h2>Log Cabin Permutation Encoding</h2>
     <p class="muted">S₄ Symmetry in Traditional Quilt Blocks</p>
 
-    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
-      <h3 style="color: var(--accent-3);">Coming Soon</h3>
-      <p>This interactive demonstration will encode messages using the 24 distinct orientations of the Log Cabin quilt block, corresponding to the symmetric group S₄.</p>
-      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    <!-- Encode Panel -->
+    <div style="margin-top: 2rem;">
+      <label for="message-input" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+        Message to Encode
+      </label>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Enter text to encode..."
+          value="Quilt"
+          style="flex: 1; min-width: 200px; padding: 0.5rem 0.75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: inherit;"
+        />
+        <select
+          id="palette-selector"
+          style="padding: 0.5rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text);"
+        >
+          <option value="prairie">Prairie</option>
+          <option value="ocean">Ocean</option>
+          <option value="autumn">Autumn</option>
+          <option value="classic">Classic</option>
+        </select>
+        <button
+          id="encode-btn"
+          style="padding: 0.5rem 1.5rem; background: var(--accent-3); color: #FFF; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+        >
+          Encode to Quilt
+        </button>
+      </div>
+      <div id="encode-info" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted);"></div>
     </div>
 
+    <!-- Quilt Display -->
+    <div id="quilt-container" class="quilt-container" style="margin-top: 2rem;">
+      <svg id="quilt-svg" viewBox="0 0 480 480" width="100%" style="max-width: 700px; margin: 0 auto; display: block; background: var(--surface-2); border-radius: 8px; padding: 1rem;">
+        <text x="240" y="240" text-anchor="middle" fill="var(--muted)" font-size="16">
+          Enter a message above to generate a quilt
+        </text>
+      </svg>
+    </div>
+
+    <!-- Decode Panel -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">Decoded Message</h3>
+      <div id="decoded-output" style="padding: 1rem; background: var(--bg); border-radius: 4px; font-family: monospace; min-height: 2rem; color: var(--text);">
+        (Click "Encode to Quilt" to generate a message)
+      </div>
+      <button
+        id="decode-btn"
+        style="margin-top: 1rem; padding: 0.5rem 1.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+      >
+        Decode Quilt
+      </button>
+    </div>
+
+    <!-- Permutation Explorer -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">S₄ Permutation Explorer</h3>
+      <p class="muted" style="margin-bottom: 1rem;">
+        Explore all 24 permutations of 4 colors. Each block encodes log₂(24) ≈ 4.58 bits.
+      </p>
+      <div style="margin-bottom: 1.5rem;">
+        <label for="perm-selector" style="display: block; margin-bottom: 0.5rem;">
+          Permutation Index (0-23):
+        </label>
+        <input
+          type="range"
+          id="perm-selector"
+          min="0"
+          max="23"
+          value="0"
+          style="width: 100%; max-width: 400px;"
+        />
+        <span id="perm-index-display" style="margin-left: 1rem; font-weight: 500; color: var(--accent-3);">0</span>
+        <span id="perm-value-display" style="margin-left: 1rem; color: var(--muted);"></span>
+      </div>
+      <div id="perm-preview" style="text-align: center;">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- Math Note -->
     <details class="math-note" style="margin-top: 2rem;">
-      <summary>About This Concept</summary>
-      <p>The Log Cabin block has four colored quadrants around a central square. Its rotational and reflective symmetries form the symmetric group S₄ (order 24).</p>
-      <p>Key mathematical ideas:</p>
-      <ul>
-        <li><strong>Permutation Groups:</strong> S₄ represents all 24 permutations of 4 objects</li>
-        <li><strong>Lehmer Codes:</strong> Bijection between permutations and base-factoradic numbers</li>
-        <li><strong>Base-24 Encoding:</strong> Each block represents a single base-24 digit</li>
+      <summary>The Mathematics Behind This</summary>
+
+      <h4>The Symmetric Group S₄</h4>
+      <p>
+        The symmetric group S₄ is the group of all permutations of 4 objects. It has exactly
+        <strong>4! = 24 elements</strong>, corresponding to the 24 ways to arrange 4 distinct items.
+      </p>
+      <p>
+        In our Log Cabin encoding:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Each block has 4 rings: center, ring 1, ring 2, ring 3 (outermost)</li>
+        <li>We have 4 fabric colors available</li>
+        <li>Each permutation assigns one color to each ring</li>
+        <li>Different permutations = different color assignments = different messages</li>
       </ul>
-      <p>This allows highly efficient encoding: log₂(24) ≈ 4.58 bits per block.</p>
+
+      <h4>Lehmer Code (Factoradic System)</h4>
+      <p>
+        The Lehmer code provides a bijection between integers 0-23 and permutations:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Convert integer to factoradic (base 1!,2!,3!,4!) representation</li>
+        <li>Use factoradic digits to build permutation sequentially</li>
+        <li>Index 0 → [0,1,2,3] (identity permutation)</li>
+        <li>Index 23 → [3,2,1,0] (reverse permutation)</li>
+      </ul>
+
+      <h4>Base-24 Encoding</h4>
+      <p>
+        With 24 permutations available, we use base-24 positional encoding:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Convert UTF-8 text to bytes (base-256)</li>
+        <li>Reinterpret as a large base-256 number</li>
+        <li>Convert to base-24 representation</li>
+        <li>Each base-24 digit → one permutation → one Log Cabin block</li>
+      </ul>
+      <p>
+        Information density: log₂(24) ≈ <strong>4.58 bits per block</strong>.
+        This is more efficient than the Nine-Patch encoding (log₂(102) ≈ 6.67 bits),
+        but requires more blocks for the same message.
+      </p>
+
+      <h4>Traditional Log Cabin Settings</h4>
+      <p>
+        Historically, Log Cabin quilts are arranged in patterns that create large-scale designs:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li><strong>Barn Raising:</strong> Concentric diamond rings of light and dark</li>
+        <li><strong>Straight Furrows:</strong> Diagonal stripes</li>
+        <li><strong>Sunshine and Shadow:</strong> Checkerboard quadrants</li>
+      </ul>
+      <p>
+        Our encoding preserves the geometric structure while varying the color assignments,
+        allowing the encoded quilt to still exhibit these traditional patterns.
+      </p>
+
+      <h4>References</h4>
+      <ul style="margin-left: 1.5rem;">
+        <li>Packard, B. (2015). "Mathematical analysis of Log Cabin quilt symmetries." <em>Journal of Mathematics and the Arts</em> 9(1-2): 31-42.</li>
+        <li>Fisher, G. (2007). "The Quaternion Group as a Quilt Design." In <em>Mathematics and Fiber Arts</em>.</li>
+        <li>Lehmer, D. H. (1960). "Teaching combinatorial tricks to a computer." <em>Proceedings of Symposia in Applied Mathematics</em> 10: 179-193.</li>
+      </ul>
     </details>
   </div>
+</Base>
+
+<script>
+  import { encodeMessage, decodeMessage, indexToPermutation, permutationToIndex } from '../lib/permutations';
+  import { createBlock, renderLogCabinSVG, blockToPermutation } from '../lib/logcabin';
+
+  // Color palettes
+  const PALETTES = {
+    prairie: ['#8B1A1A', '#C8982A', '#2C5F2E', '#F2ECD8'],
+    ocean: ['#1A3A5C', '#4A8FBF', '#A8D8EA', '#F0EAD6'],
+    autumn: ['#7D3C12', '#C0392B', '#E67E22', '#F9D71C'],
+    classic: ['#1A1A1A', '#8B0000', '#D4AC0D', '#FDFEFE']
+  };
+
+  // Current state
+  let currentPermutations: number[][] = [];
+  let currentPalette: string[] = PALETTES.prairie;
+
+  // DOM elements
+  const messageInput = document.getElementById('message-input') as HTMLInputElement;
+  const paletteSelector = document.getElementById('palette-selector') as HTMLSelectElement;
+  const encodeBtn = document.getElementById('encode-btn') as HTMLButtonElement;
+  const encodeInfo = document.getElementById('encode-info') as HTMLDivElement;
+  const quiltSvg = document.getElementById('quilt-svg') as SVGSVGElement;
+  const decodedOutput = document.getElementById('decoded-output') as HTMLDivElement;
+  const decodeBtn = document.getElementById('decode-btn') as HTMLButtonElement;
+  const permSelector = document.getElementById('perm-selector') as HTMLInputElement;
+  const permIndexDisplay = document.getElementById('perm-index-display') as HTMLSpanElement;
+  const permValueDisplay = document.getElementById('perm-value-display') as HTMLSpanElement;
+  const permPreview = document.getElementById('perm-preview') as HTMLDivElement;
+
+  /**
+   * Render the full quilt grid
+   */
+  function renderQuilt(permutations: number[][], palette: string[]) {
+    quiltSvg.innerHTML = '';
+
+    if (permutations.length === 0) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', '240');
+      text.setAttribute('y', '240');
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('fill', 'var(--muted)');
+      text.setAttribute('font-size', '16');
+      text.textContent = 'No blocks to display';
+      quiltSvg.appendChild(text);
+      return;
+    }
+
+    const cols = Math.ceil(Math.sqrt(permutations.length));
+    const rows = Math.ceil(permutations.length / cols);
+    const blockSize = 80;
+    const sashingSize = 3;
+    const totalWidth = cols * blockSize + (cols - 1) * sashingSize;
+    const totalHeight = rows * blockSize + (rows - 1) * sashingSize;
+
+    quiltSvg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
+
+    permutations.forEach((perm, idx) => {
+      const row = Math.floor(idx / cols);
+      const col = idx % cols;
+      const x = col * (blockSize + sashingSize);
+      const y = row * (blockSize + sashingSize);
+
+      const block = createBlock(perm);
+      const blockGroup = renderLogCabinSVG(block, palette, x, y);
+      blockGroup.setAttribute('data-index', idx.toString());
+      blockGroup.style.cursor = 'pointer';
+
+      // Hover effect
+      blockGroup.addEventListener('mouseenter', () => {
+        blockGroup.style.filter = 'brightness(1.2)';
+      });
+      blockGroup.addEventListener('mouseleave', () => {
+        blockGroup.style.filter = 'none';
+      });
+
+      // Tooltip
+      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      const permIndex = permutationToIndex(perm);
+      title.textContent = `Block ${idx}: Permutation ${permIndex} → [${perm.join(',')}]`;
+      blockGroup.appendChild(title);
+
+      quiltSvg.appendChild(blockGroup);
+    });
+  }
+
+  /**
+   * Update permutation explorer
+   */
+  function updatePermExplorer() {
+    const index = parseInt(permSelector.value);
+    permIndexDisplay.textContent = index.toString();
+
+    const perm = indexToPermutation(index);
+    permValueDisplay.textContent = `[${perm.join(', ')}]`;
+
+    // Render preview block
+    permPreview.innerHTML = '';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 80 80');
+    svg.setAttribute('width', '160');
+    svg.setAttribute('height', '160');
+    svg.style.border = '2px solid var(--border)';
+    svg.style.borderRadius = '4px';
+    svg.style.display = 'block';
+    svg.style.margin = '0 auto';
+
+    const block = createBlock(perm);
+    const blockGroup = renderLogCabinSVG(block, currentPalette, 0, 0);
+    svg.appendChild(blockGroup);
+    permPreview.appendChild(svg);
+  }
+
+  /**
+   * Encode button handler
+   */
+  encodeBtn.addEventListener('click', () => {
+    const text = messageInput.value;
+    if (!text) {
+      encodeInfo.textContent = 'Please enter a message';
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      return;
+    }
+
+    // Update palette
+    const paletteName = paletteSelector.value as keyof typeof PALETTES;
+    currentPalette = PALETTES[paletteName];
+
+    try {
+      currentPermutations = encodeMessage(text);
+      renderQuilt(currentPermutations, currentPalette);
+
+      const totalBlocks = currentPermutations.length;
+      const totalBits = totalBlocks * Math.log2(24);
+
+      encodeInfo.textContent = `Encoded "${text}" into ${totalBlocks} blocks (≈${totalBits.toFixed(1)} bits)`;
+      encodeInfo.style.color = 'var(--muted)';
+
+      // Auto-decode
+      const decoded = decodeMessage(currentPermutations);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-3)';
+    } catch (error) {
+      encodeInfo.textContent = `Error: ${error}`;
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Decode button handler
+   */
+  decodeBtn.addEventListener('click', () => {
+    if (currentPermutations.length === 0) {
+      decodedOutput.textContent = 'No quilt to decode (encode a message first)';
+      decodedOutput.style.color = 'var(--muted)';
+      return;
+    }
+
+    try {
+      const decoded = decodeMessage(currentPermutations);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-3)';
+    } catch (error) {
+      decodedOutput.textContent = `Error: ${error}`;
+      decodedOutput.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  // Permutation explorer
+  permSelector.addEventListener('input', updatePermExplorer);
+  paletteSelector.addEventListener('change', () => {
+    const paletteName = paletteSelector.value as keyof typeof PALETTES;
+    currentPalette = PALETTES[paletteName];
+    updatePermExplorer();
+    if (currentPermutations.length > 0) {
+      renderQuilt(currentPermutations, currentPalette);
+    }
+  });
+
+  // Initialize
+  updatePermExplorer();
+
+  // Auto-encode on load
+  window.addEventListener('load', () => {
+    encodeBtn.click();
+  });
+</script>
+
+<style>
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent-3);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--accent-3);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  button:hover {
+    filter: brightness(1.1);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+</style>
 </Base>

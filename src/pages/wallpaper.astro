@@ -7,22 +7,361 @@ import Base from '../layouts/Base.astro';
     <h2>Wallpaper Group Encoding</h2>
     <p class="muted">Symmetry-Preserving Quilt Steganography</p>
 
-    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
-      <h3 style="color: var(--accent-2);">Coming Soon</h3>
-      <p>This interactive demonstration will encode messages into wallpaper-symmetric quilt patterns using the four groups: P4M, P4, PMM, and PM.</p>
-      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    <!-- Encode Panel -->
+    <div style="margin-top: 2rem;">
+      <label for="message-input" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+        Message to Encode
+      </label>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Enter text to encode..."
+          value="Math"
+          style="flex: 1; min-width: 200px; padding: 0.5rem 0.75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: inherit;"
+        />
+        <button
+          id="encode-btn"
+          style="padding: 0.5rem 1.5rem; background: var(--accent-2); color: #FFF; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+        >
+          Encode to Quilt
+        </button>
+      </div>
+      <div id="encode-info" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted);"></div>
     </div>
 
+    <!-- Symmetry Explorer -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">Symmetry Group Reference</h3>
+      <p class="muted" style="margin-bottom: 1rem;">Each cell encodes 2 bits based on its symmetry group</p>
+      <div id="symmetry-explorer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1.5rem;">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- Quilt Display -->
+    <div id="quilt-container" class="quilt-container" style="margin-top: 2rem;">
+      <svg id="quilt-svg" viewBox="0 0 480 480" width="100%" style="max-width: 700px; margin: 0 auto; display: block; background: var(--surface-2); border-radius: 8px;">
+        <text x="240" y="240" text-anchor="middle" fill="var(--muted)" font-size="16">
+          Enter a message above to generate a quilt
+        </text>
+      </svg>
+    </div>
+
+    <!-- Decode Panel -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">Decoded Message</h3>
+      <div id="decoded-output" style="padding: 1rem; background: var(--bg); border-radius: 4px; font-family: monospace; min-height: 2rem; color: var(--text);">
+        (Click "Encode to Quilt" to generate a message)
+      </div>
+      <button
+        id="decode-btn"
+        style="margin-top: 1rem; padding: 0.5rem 1.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+      >
+        Decode Quilt
+      </button>
+    </div>
+
+    <!-- Math Note -->
     <details class="math-note" style="margin-top: 2rem;">
-      <summary>About This Concept</summary>
-      <p>Wallpaper groups describe the 17 ways a pattern can tile the plane with translational symmetry. This concept focuses on four specific groups commonly found in traditional quilts:</p>
-      <ul>
-        <li><strong>P4M:</strong> 4-fold rotation + mirrors (maximum symmetry)</li>
-        <li><strong>P4:</strong> 4-fold rotation, no mirrors</li>
-        <li><strong>PMM:</strong> Perpendicular mirrors, no rotation</li>
-        <li><strong>PM:</strong> Single mirror symmetry</li>
+      <summary>The Mathematics Behind This</summary>
+
+      <h4>Wallpaper Groups</h4>
+      <p>
+        Wallpaper groups (crystallographic plane groups) classify all possible ways a pattern can tile
+        the infinite plane with translational symmetry. There are exactly <strong>17 wallpaper groups</strong>,
+        discovered independently by Fedorov (1891) and Pólya (1924).
+      </p>
+      <p>
+        For square quilt blocks, four groups are most common:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li><strong>P4M:</strong> 4-fold rotation + 4 mirror axes (bits: 00) — Maximum symmetry</li>
+        <li><strong>P4:</strong> 4-fold rotation, no mirrors (bits: 01) — Rotational only</li>
+        <li><strong>PMM:</strong> 2 perpendicular mirrors (bits: 10) — Bilateral symmetry</li>
+        <li><strong>PM:</strong> 1 mirror axis (bits: 11) — Minimal symmetry</li>
       </ul>
-      <p>By detecting the wallpaper group of a quilt block, we can encode 2 bits per cell while maintaining visual coherence.</p>
+
+      <h4>Encoding Scheme</h4>
+      <p>
+        Each cell in the quilt grid encodes <strong>2 bits</strong> via its symmetry group:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Text → UTF-8 bytes → bit stream</li>
+        <li>Group bit pairs: 00→P4M, 01→P4, 10→PMM, 11→PM</li>
+        <li>Arrange in approximately square grid</li>
+        <li>Each cell (60×60px) = one symmetry group = 2 bits</li>
+      </ul>
+      <p>
+        Information density: <strong>2 bits per cell</strong>. A 10×10 grid = 200 bits ≈ 25 bytes.
+      </p>
+
+      <h4>Symmetry Detection</h4>
+      <p>
+        To decode, we test each cell for the presence of symmetries:
+      </p>
+      <ol style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Test 4-fold rotation: does rotating 90° give the same pattern?</li>
+        <li>Test horizontal mirror: does flipping horizontally preserve it?</li>
+        <li>Test vertical mirror: does flipping vertically preserve it?</li>
+        <li>Test diagonal mirror: does reflecting across the diagonal preserve it?</li>
+      </ol>
+      <p>
+        The combination of positive/negative tests uniquely identifies the group.
+      </p>
+
+      <h4>References</h4>
+      <ul style="margin-left: 1.5rem;">
+        <li>Schattschneider, D. (1978). "The Plane Symmetry Groups: Their Recognition and Notation." <em>American Mathematical Monthly</em> 85(6): 439-450.</li>
+        <li>McDowell, R. (1994). <em>Symmetry: A Design System for Quiltmakers</em>. C&T Publishing.</li>
+        <li>Hebb, J. (2003). "The Mathematics of Quilting." <em>Bridges Conference Proceedings</em>.</li>
+      </ul>
     </details>
   </div>
+</Base>
+
+<script>
+  import { generateCell, encodeMessage, decodeMessage, detectSymmetry, type WallpaperGroup, type CellPattern } from '../lib/wallpaper';
+
+  // Color palette (barn red theme)
+  const PALETTE = ['#F2ECD8', '#8B1A1A', '#C8982A']; // cream, barn red, gold
+  const SASHING = '#3D2B1F'; // dark walnut
+
+  // Current encoded grid
+  let currentGrid: WallpaperGroup[][] = [];
+
+  // DOM elements
+  const messageInput = document.getElementById('message-input') as HTMLInputElement;
+  const encodeBtn = document.getElementById('encode-btn') as HTMLButtonElement;
+  const encodeInfo = document.getElementById('encode-info') as HTMLDivElement;
+  const quiltSvg = document.getElementById('quilt-svg') as SVGSVGElement;
+  const decodedOutput = document.getElementById('decoded-output') as HTMLDivElement;
+  const decodeBtn = document.getElementById('decode-btn') as HTMLButtonElement;
+  const symmetryExplorer = document.getElementById('symmetry-explorer') as HTMLDivElement;
+
+  /**
+   * Render a single 4×4 cell pattern as SVG
+   */
+  function renderCell(pattern: CellPattern, size: number = 60): SVGSVGElement {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 4 4');
+    svg.setAttribute('width', size.toString());
+    svg.setAttribute('height', size.toString());
+
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', j.toString());
+        rect.setAttribute('y', i.toString());
+        rect.setAttribute('width', '1');
+        rect.setAttribute('height', '1');
+        rect.setAttribute('fill', PALETTE[pattern[i][j]]);
+        rect.setAttribute('stroke', SASHING);
+        rect.setAttribute('stroke-width', '0.05');
+        svg.appendChild(rect);
+      }
+    }
+
+    return svg;
+  }
+
+  /**
+   * Initialize symmetry explorer with all 4 groups
+   */
+  function initSymmetryExplorer() {
+    const groups: WallpaperGroup[] = ['P4M', 'P4', 'PMM', 'PM'];
+    const labels = {
+      'P4M': '00 - P4M',
+      'P4': '01 - P4',
+      'PMM': '10 - PMM',
+      'PM': '11 - PM'
+    };
+    const descriptions = {
+      'P4M': '4-fold rotation + mirrors',
+      'P4': '4-fold rotation only',
+      'PMM': '2 perpendicular mirrors',
+      'PM': '1 mirror axis'
+    };
+
+    symmetryExplorer.innerHTML = '';
+
+    groups.forEach((group, idx) => {
+      const container = document.createElement('div');
+      container.style.textAlign = 'center';
+
+      const label = document.createElement('div');
+      label.textContent = labels[group];
+      label.style.fontSize = '0.9rem';
+      label.style.fontWeight = '500';
+      label.style.marginBottom = '0.25rem';
+      label.style.color = 'var(--accent-2)';
+
+      const desc = document.createElement('div');
+      desc.textContent = descriptions[group];
+      desc.style.fontSize = '0.75rem';
+      desc.style.color = 'var(--muted)';
+      desc.style.marginBottom = '0.5rem';
+
+      const pattern = generateCell(group, 42); // Fixed seed for consistency
+      const svg = renderCell(pattern, 100);
+      svg.style.display = 'block';
+      svg.style.margin = '0 auto';
+      svg.style.border = '2px solid var(--border)';
+      svg.style.borderRadius = '4px';
+
+      container.appendChild(label);
+      container.appendChild(desc);
+      container.appendChild(svg);
+      symmetryExplorer.appendChild(container);
+    });
+  }
+
+  /**
+   * Render the full quilt from wallpaper group grid
+   */
+  function renderQuilt(grid: WallpaperGroup[][]) {
+    quiltSvg.innerHTML = '';
+
+    if (grid.length === 0) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', '240');
+      text.setAttribute('y', '240');
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('fill', 'var(--muted)');
+      text.setAttribute('font-size', '16');
+      text.textContent = 'No cells to display';
+      quiltSvg.appendChild(text);
+      return;
+    }
+
+    const rows = grid.length;
+    const cols = grid[0].length;
+    const cellSize = 60;
+    const sashingSize = 3;
+    const totalWidth = cols * cellSize + (cols - 1) * sashingSize;
+    const totalHeight = rows * cellSize + (rows - 1) * sashingSize;
+
+    quiltSvg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
+
+    grid.forEach((row, r) => {
+      row.forEach((group, c) => {
+        const x = c * (cellSize + sashingSize);
+        const y = r * (cellSize + sashingSize);
+
+        const seed = r * cols + c;
+        const pattern = generateCell(group, seed);
+
+        const cellGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        cellGroup.setAttribute('transform', `translate(${x}, ${y})`);
+        cellGroup.setAttribute('data-group', group);
+        cellGroup.setAttribute('data-row', r.toString());
+        cellGroup.setAttribute('data-col', c.toString());
+        cellGroup.style.cursor = 'pointer';
+
+        // Render 4×4 grid
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', (j * 15).toString());
+            rect.setAttribute('y', (i * 15).toString());
+            rect.setAttribute('width', '15');
+            rect.setAttribute('height', '15');
+            rect.setAttribute('fill', PALETTE[pattern[i][j]]);
+            rect.setAttribute('stroke', SASHING);
+            rect.setAttribute('stroke-width', '0.5');
+            cellGroup.appendChild(rect);
+          }
+        }
+
+        // Hover effect
+        cellGroup.addEventListener('mouseenter', () => {
+          cellGroup.style.filter = 'brightness(1.2)';
+        });
+        cellGroup.addEventListener('mouseleave', () => {
+          cellGroup.style.filter = 'none';
+        });
+
+        // Tooltip
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        const bitValue = group === 'P4M' ? '00' : group === 'P4' ? '01' : group === 'PMM' ? '10' : '11';
+        title.textContent = `Cell (${r},${c}): ${group} (bits: ${bitValue})`;
+        cellGroup.appendChild(title);
+
+        quiltSvg.appendChild(cellGroup);
+      });
+    });
+  }
+
+  /**
+   * Encode button handler
+   */
+  encodeBtn.addEventListener('click', () => {
+    const text = messageInput.value;
+    if (!text) {
+      encodeInfo.textContent = 'Please enter a message';
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      return;
+    }
+
+    try {
+      currentGrid = encodeMessage(text);
+      renderQuilt(currentGrid);
+
+      const totalCells = currentGrid.length * (currentGrid[0]?.length || 0);
+      const totalBits = totalCells * 2;
+      const totalBytes = Math.ceil(totalBits / 8);
+
+      encodeInfo.textContent = `Encoded "${text}" into ${totalCells} cells (${totalBits} bits ≈ ${totalBytes} bytes)`;
+      encodeInfo.style.color = 'var(--muted)';
+
+      // Auto-decode to verify
+      const decoded = decodeMessage(currentGrid);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-2)';
+    } catch (error) {
+      encodeInfo.textContent = `Error: ${error}`;
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Decode button handler
+   */
+  decodeBtn.addEventListener('click', () => {
+    if (currentGrid.length === 0) {
+      decodedOutput.textContent = 'No quilt to decode (encode a message first)';
+      decodedOutput.style.color = 'var(--muted)';
+      return;
+    }
+
+    try {
+      const decoded = decodeMessage(currentGrid);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-2)';
+    } catch (error) {
+      decodedOutput.textContent = `Error: ${error}`;
+      decodedOutput.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  // Initialize
+  initSymmetryExplorer();
+
+  // Auto-encode on load
+  window.addEventListener('load', () => {
+    encodeBtn.click();
+  });
+</script>
+
+<style>
+  button:hover {
+    filter: brightness(1.1);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+</style>
 </Base>

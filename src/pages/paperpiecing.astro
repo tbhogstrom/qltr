@@ -7,23 +7,376 @@ import Base from '../layouts/Base.astro';
     <h2>Hypergraph Paper Piecing Encoding</h2>
     <p class="muted">Sewing Order as Acyclic Hypergraph Traversal</p>
 
-    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
-      <h3 style="color: var(--accent-4);">Coming Soon</h3>
-      <p>This interactive demonstration will encode messages into foundation paper piecing patterns, where the sewing order represents an acyclic hypergraph traversal.</p>
-      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    <!-- Controls -->
+    <div style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <div>
+        <label for="num-faces" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+          Number of Faces (Complexity):
+        </label>
+        <input
+          type="range"
+          id="num-faces"
+          min="4"
+          max="12"
+          value="8"
+          style="width: 100%;"
+        />
+        <span id="num-faces-display" style="color: var(--accent-4); font-weight: 500;">8</span>
+      </div>
+      <div>
+        <label for="seed-input" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+          Pattern Seed:
+        </label>
+        <input
+          type="number"
+          id="seed-input"
+          value="42"
+          style="width: 100%; padding: 0.5rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text);"
+        />
+      </div>
     </div>
 
+    <div style="margin-top: 1rem;">
+      <button
+        id="generate-btn"
+        style="padding: 0.5rem 1.5rem; background: var(--accent-4); color: #FFF; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+      >
+        Generate Pattern
+      </button>
+      <span id="generate-info" style="margin-left: 1rem; color: var(--muted);"></span>
+    </div>
+
+    <!-- Pattern Display -->
+    <div style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+      <div>
+        <h3 style="margin: 0 0 1rem 0;">Stained Glass Pattern</h3>
+        <svg id="pattern-svg" viewBox="0 0 400 400" width="100%" style="max-width: 400px; border: 2px solid var(--border); border-radius: 8px; background: #F5EDD4;">
+          <text x="200" y="200" text-anchor="middle" fill="var(--muted)" font-size="14">
+            Click "Generate Pattern"
+          </text>
+        </svg>
+        <div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--muted);">
+          <span id="acyclic-status"></span>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin: 0 0 1rem 0;">Sewing Order</h3>
+        <div id="sewing-order" style="padding: 1rem; background: var(--surface-2); border-radius: 4px; min-height: 300px; max-height: 400px; overflow-y: auto; font-family: monospace; font-size: 0.9rem; line-height: 1.6;">
+          (Generate a pattern to see sewing order)
+        </div>
+        <div style="margin-top: 1rem;">
+          <button
+            id="animate-btn"
+            style="padding: 0.5rem 1.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+          >
+            ▶ Animate Sewing
+          </button>
+          <span id="anim-step" style="margin-left: 1rem; color: var(--muted);"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Encoding Info -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+      <h3 style="margin: 0 0 1rem 0;">Encoding Capacity</h3>
+      <div id="encoding-info" style="color: var(--muted);">
+        Generate a pattern to see encoding capacity
+      </div>
+    </div>
+
+    <!-- Math Note -->
     <details class="math-note" style="margin-top: 2rem;">
-      <summary>About This Concept</summary>
-      <p>Foundation Paper Piecing (FPP) requires sewing fabric pieces in a specific order determined by the pattern's geometry.</p>
-      <p>Key mathematical structures:</p>
-      <ul>
-        <li><strong>Planar Subdivision:</strong> A random geometric partition of a square</li>
-        <li><strong>Dual Hypergraph:</strong> Vertices = fabric pieces, hyperedges = sewing seams</li>
-        <li><strong>Acyclic Traversal:</strong> Valid sewing orders via leaf-plucking algorithm</li>
-        <li><strong>Bit Assignment:</strong> Each sewing decision encodes 1 bit (which piece first?)</li>
+      <summary>The Mathematics Behind This</summary>
+
+      <h4>Foundation Paper Piecing (FPP)</h4>
+      <p>
+        Foundation Paper Piecing is a quilting technique where fabric pieces are sewn onto a paper template
+        in a specific order. The key constraint: you can only sew a piece if its seam line is currently accessible
+        (not buried under previously-sewn pieces).
+      </p>
+
+      <h4>Leake et al.'s Key Theorem (SIGGRAPH 2021)</h4>
+      <p>
+        A quilt pattern is foundation paper-pieceable if and only if its <strong>dual hypergraph is acyclic</strong>.
+      </p>
+      <p>
+        The dual hypergraph H represents the pattern:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li><strong>Nodes:</strong> One per fabric piece (face in the planar subdivision)</li>
+        <li><strong>Hyperedges:</strong> One per vertex, containing all faces incident to that vertex</li>
+        <li><strong>Acyclic:</strong> The hypergraph can be reduced to empty via "leaf-plucking"</li>
       </ul>
-      <p>The number of valid sewing orders grows exponentially with pattern complexity, providing ample encoding space.</p>
+
+      <h4>Leaf-Plucking Algorithm</h4>
+      <p>
+        The valid sewing order is determined by repeatedly finding and removing "leaf" faces:
+      </p>
+      <ol style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>A <em>leaf</em> is a face connected to other faces at only one shared vertex</li>
+        <li>Sew the leaf (it's accessible)</li>
+        <li>Remove it from the hypergraph</li>
+        <li>Repeat until all faces are sewn</li>
+      </ol>
+
+      <h4>Encoding in the Sewing Order</h4>
+      <p>
+        If multiple leaves exist at a given step, we have a <strong>choice</strong>:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>k valid leaves → log₂(k) bits of information</li>
+        <li>Forced steps (only 1 leaf) → 0 bits, but provide error correction sync points</li>
+        <li>The sequence of choices encodes the message</li>
+      </ul>
+
+      <h4>Error Correction</h4>
+      <p>
+        The hypergraph structure provides natural redundancy:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Forced steps act as synchronization markers</li>
+        <li>If some faces are damaged/unreadable, remaining constraints may allow recovery</li>
+        <li>Invalid sewing orders are detectable (not a valid leaf-plucking sequence)</li>
+      </ul>
+
+      <h4>Stained Glass Aesthetic</h4>
+      <p>
+        The patterns generated here use straight-line cuts through convex polygons, which:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Guarantee the dual hypergraph is acyclic (always FPP-able)</li>
+        <li>Create irregular polygonal faces resembling stained glass windows</li>
+        <li>Use 4-coloring (by Four Color Theorem) for visual contrast</li>
+      </ul>
+
+      <h4>References</h4>
+      <ul style="margin-left: 1.5rem;">
+        <li>Leake, M., Khang, Y., & Klemmer, S. R. (2021). "The Computational Expressiveness of Foundation Paper Piecing." <em>ACM Transactions on Graphics</em> 40(4). <a href="https://mackenzieleake.com/projects/paperpiecing/" target="_blank" style="color: var(--accent-4);">Project Page</a></li>
+        <li>Bakker, J. & Verhoeff, T. (2022). "Algorithms to Construct Designs for Foundation Paper Piecing." <em>Bridges Conference Proceedings</em>.</li>
+        <li>Berge, C. (1989). <em>Hypergraphs: Combinatorics of Finite Sets</em>. North-Holland.</li>
+      </ul>
     </details>
   </div>
+</Base>
+
+<script>
+  import { generateFPPPattern, faceCentroid, type Pattern } from '../lib/planar';
+  import { buildDualHypergraph, isAcyclic, leafPluck, getEncodingCapacity, type LeafPluckStep } from '../lib/hypergraph';
+
+  // Jewel tone palette for stained glass
+  const PALETTE = ['#9B1B30', '#1B3A7A', '#1B7A3A', '#C8982A']; // ruby, sapphire, emerald, amber
+  const LEADING = '#2C1810'; // dark brown seam lines
+
+  // Current state
+  let currentPattern: Pattern | null = null;
+  let currentSequence: LeafPluckStep[] = [];
+  let animationStep = 0;
+  let animationInterval: number | null = null;
+
+  // DOM elements
+  const numFacesSlider = document.getElementById('num-faces') as HTMLInputElement;
+  const numFacesDisplay = document.getElementById('num-faces-display') as HTMLSpanElement;
+  const seedInput = document.getElementById('seed-input') as HTMLInputElement;
+  const generateBtn = document.getElementById('generate-btn') as HTMLButtonElement;
+  const generateInfo = document.getElementById('generate-info') as HTMLSpanElement;
+  const patternSvg = document.getElementById('pattern-svg') as SVGSVGElement;
+  const acyclicStatus = document.getElementById('acyclic-status') as HTMLSpanElement;
+  const sewingOrderDiv = document.getElementById('sewing-order') as HTMLDivElement;
+  const encodingInfoDiv = document.getElementById('encoding-info') as HTMLDivElement;
+  const animateBtn = document.getElementById('animate-btn') as HTMLButtonElement;
+  const animStepSpan = document.getElementById('anim-step') as HTMLSpanElement;
+
+  /**
+   * Render the pattern as stained glass
+   */
+  function renderPattern(pattern: Pattern, highlightUpTo: number = -1) {
+    patternSvg.innerHTML = '';
+
+    // Background
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('width', pattern.width.toString());
+    bg.setAttribute('height', pattern.height.toString());
+    bg.setAttribute('fill', '#F5EDD4');
+    patternSvg.appendChild(bg);
+
+    // Render faces
+    pattern.faces.forEach((face, idx) => {
+      const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+
+      const points = face.vertices.map(vId => {
+        const v = pattern.vertices.find(vertex => vertex.id === vId);
+        return v ? `${v.x},${v.y}` : '';
+      }).join(' ');
+
+      polygon.setAttribute('points', points);
+
+      if (idx <= highlightUpTo) {
+        polygon.setAttribute('fill', PALETTE[face.color]);
+        polygon.setAttribute('opacity', '0.9');
+      } else {
+        polygon.setAttribute('fill', 'none');
+      }
+
+      polygon.setAttribute('stroke', LEADING);
+      polygon.setAttribute('stroke-width', '3');
+      polygon.setAttribute('stroke-linejoin', 'round');
+
+      // Face number label
+      const centroid = faceCentroid(face, pattern.vertices);
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', centroid.x.toString());
+      text.setAttribute('y', centroid.y.toString());
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.setAttribute('font-size', '14');
+      text.setAttribute('font-weight', '500');
+      text.setAttribute('fill', idx <= highlightUpTo ? '#FFF' : '#999');
+      text.textContent = (idx + 1).toString();
+
+      patternSvg.appendChild(polygon);
+      patternSvg.appendChild(text);
+    });
+  }
+
+  /**
+   * Generate pattern button handler
+   */
+  generateBtn.addEventListener('click', () => {
+    const numFaces = parseInt(numFacesSlider.value);
+    const seed = parseInt(seedInput.value) || 42;
+
+    try {
+      currentPattern = generateFPPPattern(numFaces, seed);
+      const hypergraph = buildDualHypergraph(currentPattern);
+      const acyclic = isAcyclic(hypergraph);
+
+      currentSequence = leafPluck(hypergraph);
+      const capacity = getEncodingCapacity(currentSequence);
+
+      renderPattern(currentPattern);
+
+      acyclicStatus.textContent = acyclic
+        ? '✓ Acyclic (FPP-able)'
+        : '✗ Contains cycle (not FPP-able)';
+      acyclicStatus.style.color = acyclic ? 'var(--accent-4)' : 'var(--error, #ff6b6b)';
+
+      // Display sewing order
+      sewingOrderDiv.innerHTML = '';
+      currentSequence.forEach((step, idx) => {
+        const line = document.createElement('div');
+        const faceNum = currentPattern!.faces.findIndex(f => f.id === step.faceId) + 1;
+        const forced = step.isForcedStep ? ' [FORCED]' : '';
+        const choices = step.choices.length > 1 ? ` (${step.choices.length} choices)` : '';
+        line.textContent = `${idx + 1}. Sew face ${faceNum}${forced}${choices}`;
+        line.style.color = step.isForcedStep ? 'var(--muted)' : 'var(--text)';
+        sewingOrderDiv.appendChild(line);
+      });
+
+      encodingInfoDiv.innerHTML = `
+        <div><strong>Total faces:</strong> ${currentPattern.faces.length}</div>
+        <div><strong>Sewing steps:</strong> ${currentSequence.length}</div>
+        <div><strong>Forced steps:</strong> ${currentSequence.filter(s => s.isForcedStep).length}</div>
+        <div><strong>Choice steps:</strong> ${currentSequence.filter(s => !s.isForcedStep).length}</div>
+        <div><strong>Encoding capacity:</strong> ~${capacity.toFixed(1)} bits (${(capacity / 8).toFixed(1)} bytes)</div>
+      `;
+
+      generateInfo.textContent = `Generated ${numFaces}-face pattern`;
+      generateInfo.style.color = 'var(--muted)';
+
+      animationStep = 0;
+      stopAnimation();
+    } catch (error) {
+      generateInfo.textContent = `Error: ${error}`;
+      generateInfo.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Animate sewing sequence
+   */
+  animateBtn.addEventListener('click', () => {
+    if (!currentPattern) return;
+
+    if (animationInterval !== null) {
+      stopAnimation();
+      return;
+    }
+
+    animateBtn.textContent = '⏸ Pause';
+    animationStep = 0;
+
+    animationInterval = window.setInterval(() => {
+      if (animationStep >= currentSequence.length) {
+        stopAnimation();
+        return;
+      }
+
+      renderPattern(currentPattern!, animationStep);
+      animStepSpan.textContent = `Step ${animationStep + 1} / ${currentSequence.length}`;
+
+      animationStep++;
+    }, 800);
+  });
+
+  function stopAnimation() {
+    if (animationInterval !== null) {
+      clearInterval(animationInterval);
+      animationInterval = null;
+    }
+    animateBtn.textContent = '▶ Animate Sewing';
+    if (currentPattern) {
+      renderPattern(currentPattern, currentSequence.length - 1);
+    }
+  }
+
+  // Slider update
+  numFacesSlider.addEventListener('input', () => {
+    numFacesDisplay.textContent = numFacesSlider.value;
+  });
+
+  // Initial generation
+  window.addEventListener('load', () => {
+    generateBtn.click();
+  });
+</script>
+
+<style>
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent-4);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--accent-4);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  button:hover {
+    filter: brightness(1.1);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+</style>
 </Base>

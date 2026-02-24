@@ -7,23 +7,417 @@ import Base from '../layouts/Base.astro';
     <h2>Double Wedding Ring Knot Encoding</h2>
     <p class="muted">Knot Invariants in Interlaced Quilt Patterns</p>
 
-    <div style="margin-top: 2rem; padding: 2rem; background: var(--surface-2); border-radius: 8px; text-align: center;">
-      <h3 style="color: var(--accent-5);">Coming Soon</h3>
-      <p>This interactive demonstration will encode messages into Double Wedding Ring quilts using knot theory invariants: writhe, linking number, and Kauffman bracket polynomial.</p>
-      <p class="muted" style="margin-top: 1rem;">Implementation in progress...</p>
+    <!-- Controls -->
+    <div style="margin-top: 2rem;">
+      <label for="message-input" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">
+        Message to Encode
+      </label>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Enter text to encode..."
+          value="I do"
+          style="flex: 1; min-width: 200px; padding: 0.5rem 0.75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: inherit;"
+        />
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <label for="grid-size" style="color: var(--muted);">Grid:</label>
+          <select
+            id="grid-size"
+            style="padding: 0.5rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--text);"
+          >
+            <option value="3x3">3×3</option>
+            <option value="4x4" selected>4×4</option>
+            <option value="5x5">5×5</option>
+          </select>
+        </div>
+        <button
+          id="encode-btn"
+          style="padding: 0.5rem 1.5rem; background: var(--accent-5); color: #FFF; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+        >
+          Encode to Quilt
+        </button>
+      </div>
+      <div id="encode-info" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted);"></div>
     </div>
 
+    <!-- Display Mode Selector -->
+    <div style="margin-top: 1.5rem;">
+      <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Display Mode:</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <button id="mode-traditional" class="mode-btn active" data-mode="traditional">Traditional</button>
+        <button id="mode-diagram" class="mode-btn" data-mode="diagram">Link Diagram</button>
+        <button id="mode-highlight" class="mode-btn" data-mode="highlight">Bit Map</button>
+      </div>
+    </div>
+
+    <!-- Quilt Display -->
+    <div id="quilt-container" class="quilt-container" style="margin-top: 2rem;">
+      <svg id="quilt-svg" viewBox="0 0 400 400" width="100%" style="max-width: 600px; margin: 0 auto; display: block; background: var(--surface-2); border-radius: 8px; padding: 1rem;">
+        <text x="200" y="200" text-anchor="middle" fill="var(--muted)" font-size="16">
+          Enter a message above to generate a quilt
+        </text>
+      </svg>
+    </div>
+
+    <!-- Link Properties -->
+    <div style="margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+      <div style="padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+        <h3 style="margin: 0 0 1rem 0;">Link Properties</h3>
+        <div id="link-properties" style="line-height: 2;">
+          (Generate a quilt to see properties)
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem; background: var(--surface-2); border-radius: 8px;">
+        <h3 style="margin: 0 0 1rem 0;">Decoded Message</h3>
+        <div id="decoded-output" style="padding: 1rem; background: var(--bg); border-radius: 4px; font-family: monospace; min-height: 2rem; color: var(--text);">
+          (Click "Encode to Quilt" to generate a message)
+        </div>
+        <button
+          id="decode-btn"
+          style="margin-top: 1rem; padding: 0.5rem 1.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-weight: 500; cursor: pointer; transition: all 0.2s;"
+        >
+          Decode Quilt
+        </button>
+      </div>
+    </div>
+
+    <!-- Math Note -->
     <details class="math-note" style="margin-top: 2rem;">
-      <summary>About This Concept</summary>
-      <p>The Double Wedding Ring pattern creates interlocking circles that can be interpreted as knot diagrams in the plane.</p>
-      <p>Key topological concepts:</p>
-      <ul>
-        <li><strong>Writhe:</strong> Signed sum of crossing orientations (±1 per crossing)</li>
-        <li><strong>Linking Number:</strong> Measures how two closed curves wind around each other</li>
-        <li><strong>Kauffman Bracket:</strong> A polynomial knot invariant computed via skein relations</li>
-        <li><strong>Crossing Assignment:</strong> Each intersection encodes 1 bit (over vs. under)</li>
+      <summary>The Mathematics Behind This</summary>
+
+      <h4>Links and Crossing Numbers</h4>
+      <p>
+        A <strong>mathematical link</strong> is a collection of closed curves in 3D space that may be intertwined.
+        When projected onto a plane, the curves cross each other at <strong>crossing points</strong> — at each crossing,
+        one strand passes <em>over</em> the other.
+      </p>
+      <p>
+        The Double Wedding Ring quilt pattern naturally represents a link diagram:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Interlocking circular rings = closed curves</li>
+        <li>Ring overlaps = crossing points</li>
+        <li>Fabric layering = over/under assignment</li>
+        <li>Each crossing encodes <strong>1 bit</strong> of information</li>
       </ul>
-      <p>By controlling which ring segments pass over/under at each intersection, we encode messages while preserving the visual structure of the traditional pattern.</p>
+
+      <h4>Link Invariants</h4>
+      <p>
+        Several mathematical quantities remain unchanged under continuous deformation (ambient isotopy):
+      </p>
+
+      <h5>Writhe</h5>
+      <p>
+        The <strong>writhe</strong> is the signed sum of all crossings in a link diagram:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Right-handed crossing: +1</li>
+        <li>Left-handed crossing: -1</li>
+        <li>Writhe = Σ(sign of crossings)</li>
+      </ul>
+      <p>
+        Note: Writhe is NOT a true link invariant (it changes under Reidemeister I moves),
+        but it's useful for link diagrams.
+      </p>
+
+      <h5>Linking Number</h5>
+      <p>
+        For two separate closed curves, the <strong>linking number</strong> measures how they wind around each other:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Count all crossings between the two curves</li>
+        <li>Sum their signs</li>
+        <li>Divide by 2</li>
+        <li>Linking number is a topological invariant</li>
+      </ul>
+
+      <h5>Kauffman Bracket (Simplified)</h5>
+      <p>
+        The Kauffman bracket polynomial is a powerful link invariant computed via the skein relation:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>&lt;unknot&gt; = 1</li>
+        <li>&lt;L ∪ unknot&gt; = (-A² - A⁻²) &lt;L&gt;</li>
+        <li>&lt;crossing&gt; = A &lt;A-smoothing&gt; + A⁻¹ &lt;B-smoothing&gt;</li>
+      </ul>
+      <p>
+        (Full computation is complex; we show a simplified version for demonstration)
+      </p>
+
+      <h4>Encoding Scheme</h4>
+      <p>
+        For an N×N grid of rings:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Approximately 2N(N-1) crossing points</li>
+        <li>Each crossing = 1 bit (over vs. under)</li>
+        <li>3×3 grid: ~18 crossings = 18 bits ≈ 2 bytes</li>
+        <li>4×4 grid: ~48 crossings = 48 bits = 6 bytes</li>
+        <li>5×5 grid: ~80 crossings = 80 bits = 10 bytes</li>
+      </ul>
+
+      <h4>Reidemeister Moves</h4>
+      <p>
+        Links are equivalent under three local moves (Reidemeister moves). Move II is particularly relevant:
+      </p>
+      <ul style="margin-left: 1.5rem; line-height: 1.8;">
+        <li>Two adjacent crossings between the same pair of strands can be added/removed</li>
+        <li>Flipping BOTH crossings together produces the same link</li>
+        <li>This provides error correction: some bit pairs are redundant</li>
+      </ul>
+
+      <h4>References</h4>
+      <ul style="margin-left: 1.5rem;">
+        <li>Nimershiem, S. (2018). "Piecing Together Link Complements." In <em>Figuring Fibers</em>, American Mathematical Society.</li>
+        <li>Nimkulrat, N. & Matthews, J. (2013). "Mathematical Textiles: The Use of Knot Theory." <em>IASDR Conference</em>.</li>
+        <li>Adams, C. (2004). <em>The Knot Book: An Elementary Introduction to the Mathematical Theory of Knots</em>. American Mathematical Society.</li>
+        <li>Kauffman, L. (1987). "State Models and the Jones Polynomial." <em>Topology</em> 26(3): 395-407.</li>
+      </ul>
     </details>
   </div>
+</Base>
+
+<script>
+  import { generateDWRLayout, getLayoutBounds, type DWRLayout, type Crossing } from '../lib/dwr-geometry';
+  import { computeWrithe, computeAllLinkingNumbers, polynomialToString, computeSimplifiedBracket } from '../lib/knot-theory';
+  import { encodeMessage, decodeMessage, getEncodingCapacity } from '../lib/crossing-encoding';
+
+  // Color palette
+  const RING_COLORS = ['#C08497', '#7B9AB5']; // Rose and dusty blue
+  const BG_COLOR = '#F5F0E8'; // Cream
+  const OVER_COLOR = '#1B3A7A'; // Indigo (for bit=1)
+  const UNDER_COLOR = '#8B1A1A'; // Red (for bit=0)
+
+  // Current state
+  let currentLayout: DWRLayout | null = null;
+  let currentCrossings: Crossing[] = [];
+  let displayMode: 'traditional' | 'diagram' | 'highlight' = 'traditional';
+
+  // DOM elements
+  const messageInput = document.getElementById('message-input') as HTMLInputElement;
+  const gridSizeSelect = document.getElementById('grid-size') as HTMLSelectElement;
+  const encodeBtn = document.getElementById('encode-btn') as HTMLButtonElement;
+  const encodeInfo = document.getElementById('encode-info') as HTMLDivElement;
+  const quiltSvg = document.getElementById('quilt-svg') as SVGSVGElement;
+  const linkPropertiesDiv = document.getElementById('link-properties') as HTMLDivElement;
+  const decodedOutput = document.getElementById('decoded-output') as HTMLDivElement;
+  const decodeBtn = document.getElementById('decode-btn') as HTMLButtonElement;
+  const modeBtns = document.querySelectorAll('.mode-btn');
+
+  /**
+   * Render the Double Wedding Ring quilt
+   */
+  function renderQuilt(layout: DWRLayout, crossings: Crossing[], mode: string) {
+    quiltSvg.innerHTML = '';
+
+    const bounds = getLayoutBounds(layout);
+    quiltSvg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+
+    // Background
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('width', bounds.width.toString());
+    bg.setAttribute('height', bounds.height.toString());
+    bg.setAttribute('fill', BG_COLOR);
+    quiltSvg.appendChild(bg);
+
+    // Draw rings
+    layout.rings.forEach((ring, idx) => {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', ring.centerX.toString());
+      circle.setAttribute('cy', ring.centerY.toString());
+      circle.setAttribute('r', ring.radius.toString());
+      circle.setAttribute('fill', 'none');
+      circle.setAttribute('stroke', RING_COLORS[idx % RING_COLORS.length]);
+      circle.setAttribute('stroke-width', '8');
+      circle.setAttribute('opacity', '0.7');
+      quiltSvg.appendChild(circle);
+    });
+
+    // Draw crossings
+    crossings.forEach((crossing, idx) => {
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      group.setAttribute('data-crossing-id', crossing.id.toString());
+      group.style.cursor = 'pointer';
+
+      // Crossing indicator
+      let color = '#666';
+      if (mode === 'highlight') {
+        color = crossing.isRing1Over ? OVER_COLOR : UNDER_COLOR;
+      } else if (mode === 'diagram') {
+        color = '#000';
+      }
+
+      const marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      marker.setAttribute('cx', crossing.x.toString());
+      marker.setAttribute('cy', crossing.y.toString());
+      marker.setAttribute('r', mode === 'traditional' ? '4' : '6');
+      marker.setAttribute('fill', color);
+      marker.setAttribute('stroke', mode === 'diagram' ? '#FFF' : 'none');
+      marker.setAttribute('stroke-width', '2');
+      group.appendChild(marker);
+
+      // Add hover effect
+      group.addEventListener('mouseenter', () => {
+        marker.setAttribute('r', '8');
+        marker.setAttribute('fill', 'var(--accent-5)');
+      });
+      group.addEventListener('mouseleave', () => {
+        marker.setAttribute('r', mode === 'traditional' ? '4' : '6');
+        marker.setAttribute('fill', color);
+      });
+
+      // Click to toggle
+      group.addEventListener('click', () => {
+        crossing.isRing1Over = !crossing.isRing1Over;
+        renderQuilt(layout, crossings, mode);
+        updateLinkProperties();
+      });
+
+      // Tooltip
+      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      title.textContent = `Crossing ${idx + 1}: Ring ${crossing.ring1Id} ${crossing.isRing1Over ? 'OVER' : 'UNDER'} Ring ${crossing.ring2Id} (bit: ${crossing.isRing1Over ? '1' : '0'})`;
+      group.appendChild(title);
+
+      quiltSvg.appendChild(group);
+    });
+  }
+
+  /**
+   * Update link properties display
+   */
+  function updateLinkProperties() {
+    if (!currentLayout || currentCrossings.length === 0) return;
+
+    const writhe = computeWrithe(currentCrossings);
+    const linkingNumbers = computeAllLinkingNumbers(currentLayout.rings, currentCrossings);
+    const bracket = computeSimplifiedBracket(currentCrossings);
+
+    let html = `
+      <div><strong>Total crossings:</strong> ${currentCrossings.length}</div>
+      <div><strong>Bits encoded:</strong> ${currentCrossings.length}</div>
+      <div><strong>Writhe:</strong> ${writhe > 0 ? '+' : ''}${writhe}</div>
+    `;
+
+    if (linkingNumbers.size > 0) {
+      html += `<div><strong>Linking numbers:</strong></div>`;
+      linkingNumbers.forEach((ln, key) => {
+        const [r1, r2] = key.split(',');
+        html += `<div style="margin-left: 1rem; color: var(--muted);">Rings ${r1},${r2}: ${ln > 0 ? '+' : ''}${ln}</div>`;
+      });
+    }
+
+    html += `<div><strong>Bracket:</strong> ${polynomialToString(bracket)}</div>`;
+
+    linkPropertiesDiv.innerHTML = html;
+  }
+
+  /**
+   * Encode button handler
+   */
+  encodeBtn.addEventListener('click', () => {
+    const text = messageInput.value;
+    if (!text) {
+      encodeInfo.textContent = 'Please enter a message';
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      return;
+    }
+
+    try {
+      const [rows, cols] = gridSizeSelect.value.split('x').map(Number);
+      currentLayout = generateDWRLayout(rows, cols);
+      currentCrossings = encodeMessage(currentLayout, text);
+
+      const capacity = getEncodingCapacity(currentLayout);
+
+      renderQuilt(currentLayout, currentCrossings, displayMode);
+      updateLinkProperties();
+
+      encodeInfo.textContent = `Encoded "${text}" into ${capacity.bits} crossings (${capacity.bytes} bytes capacity)`;
+      encodeInfo.style.color = 'var(--muted)';
+
+      // Auto-decode
+      const decoded = decodeMessage(currentCrossings);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-5)';
+    } catch (error) {
+      encodeInfo.textContent = `Error: ${error}`;
+      encodeInfo.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Decode button handler
+   */
+  decodeBtn.addEventListener('click', () => {
+    if (currentCrossings.length === 0) {
+      decodedOutput.textContent = 'No quilt to decode (encode a message first)';
+      decodedOutput.style.color = 'var(--muted)';
+      return;
+    }
+
+    try {
+      const decoded = decodeMessage(currentCrossings);
+      decodedOutput.textContent = decoded;
+      decodedOutput.style.color = 'var(--accent-5)';
+    } catch (error) {
+      decodedOutput.textContent = `Error: ${error}`;
+      decodedOutput.style.color = 'var(--error, #ff6b6b)';
+      console.error(error);
+    }
+  });
+
+  /**
+   * Display mode buttons
+   */
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      displayMode = btn.getAttribute('data-mode') as any;
+
+      if (currentLayout && currentCrossings.length > 0) {
+        renderQuilt(currentLayout, currentCrossings, displayMode);
+      }
+    });
+  });
+
+  // Auto-encode on load
+  window.addEventListener('load', () => {
+    encodeBtn.click();
+  });
+</script>
+
+<style>
+  .mode-btn {
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn:hover {
+    filter: brightness(1.1);
+  }
+
+  .mode-btn.active {
+    background: var(--accent-5);
+    color: #FFF;
+    border-color: var(--accent-5);
+  }
+
+  button:hover {
+    filter: brightness(1.1);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+</style>
 </Base>
